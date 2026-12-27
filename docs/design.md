@@ -1,0 +1,33 @@
+# Vector Attack design notes
+
+[Play](https://smanley.github.io/attack/) · [Controls and scoring](../README.md) · [Engine and publishing](engineering.md)
+
+## Cover is a tradeoff
+
+Every wall buys time for the turret. A soldier who reaches intact cover crouches for roughly 0.7 to 1.9 seconds, then moves to an edge before advancing. The same wall also protects that soldier from gunfire. Blasting a hole exposes the current group and gives later attackers a shorter route. The player can watch that tradeoff play out over several waves because the field keeps its damage.
+
+![The opening patrol beyond the three rows of intact walls](images/patrol.png)
+
+The fixed camera keeps the whole field visible. The four narrow rear spans leave several lanes for the opening patrol. The three wider middle spans have an extra course of bricks. Their center block is the largest target for a demolition shot. Two front spans leave a clear lane above the gun for close defense. The barrel shortens when the player aims near the turret.
+
+## A wave in play
+
+1. Six soldiers wait behind the rear line until the first shot. Thirteen more enter from alternating sides during the first wave.
+2. Look for exposed heads and crossing runners. A machine-gun kill scores 100. Ten hits anywhere on one brick remove it. Hits on different bricks accumulate separately.
+3. A bomb can catch several soldiers behind cover for 200 points each. Aiming low can knock out supports, leaving the upper courses to tumble.
+4. A bomb crate appears five seconds into the wave and a repair crate at eleven seconds. They descend for seven seconds and wait on the ground for seven more. Shoot a crate to take one bomb or repair up to 20 HP. A full turret leaves the corresponding crate available.
+5. A breach takes 10 HP from the turret's initial 100. Zero ends the run. Clearing a wave refills the three bombs and gives a two-second break. Later waves add three soldiers each, with faster movement and more frequent arrivals up to a cap.
+
+## Visual language
+
+The wireframe mountains, striped sun and perspective grid carry forward the look of [Vector Siege](https://smanley.github.io/blocks/). Cyan edges show masonry, red outlines mark infantry, and mint identifies the turret and repairs. The sight changes color over exposed targets and supplies. A faceted canopy, crate symbol and stroke lettering distinguish pickup types even when the crate crosses a busy wall.
+
+Small marks on a brick follow its face as it turns. Ground impacts last 30 seconds. Jagged, black-centered craters show where bombs landed. Soldier fragments tumble for about three seconds, long enough to read a kill while leaving the next group visible.
+
+## Playing with two thumbs
+
+<img src="images/touch.png" alt="Portrait layout with health in the header and Bomb and Fire on opposite sides of the gun" width="300">
+
+The field works like a trackpad. A player can move the sight while keeping a thumb below the action, lift, then continue from another spot. The other thumb can hold Fire or press Bomb. A brief tap on the field takes a single direct shot. Nearby visible targets get a little assistance on empty ground, but a direct tap on masonry stays on that brick.
+
+The health bar moves into the header to free both lower corners. The same wave stays active through rotation. Opening help or switching away pauses live play and releases the trigger.

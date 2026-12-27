@@ -1,0 +1,304 @@
+@font-face {
+  font-family: Orbitron;
+  font-weight: 900;
+  src: url('../node_modules/@fontsource/orbitron/files/orbitron-latin-900-normal.woff2');
+}
+@font-face {
+  font-family: Plex;
+  src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2');
+}
+:root {
+  color-scheme: dark;
+  --mint: #58ffdb;
+  --gold: #ffbc59;
+  --pad: clamp(16px, 3.2vw, 65px);
+  --ui: clamp(11px, 1.04vw, 17px);
+}
+* { box-sizing: border-box }
+body {
+  background: #040917;
+  color: #ecf9ff;
+  margin: 0;
+  font: var(--ui) Plex, monospace;
+  text-transform: uppercase;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+canvas,main { position:absolute; inset:0; width:100%; height:100% }
+#field {cursor:none}
+svg { fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; stroke-linecap:round }
+header,footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:absolute;
+  left:var(--pad);
+  right:var(--pad);
+  pointer-events:none;
+}
+header { top:4.1vh }
+h1 {
+  display:flex;
+  gap:0.54em;
+  align-items:center;
+  margin:0;
+  font:900 clamp(19px,2.06vw,38px)/1 Orbitron;
+  letter-spacing:-.045em;
+}
+h1 svg { width:1.5em; stroke-width:2.6; stroke-linejoin:miter }
+h1 span { transform:skewX(-10deg) }
+h1 svg, b, #wave {color:var(--mint)}
+.stats {display:flex; position:absolute; left:50%; transform:translateX(-50%); text-align:center}
+.stats div {padding:0 2.5vw; color:#aac4d9; letter-spacing:.17em; font-size:0.93em}
+.stats div+div { border-left:1px solid #27405b }
+strong { font:900 clamp(20px,1.92vw,36px)/1 Orbitron; letter-spacing:.04em }
+.stats strong { display:block; margin-top:.32em; color:#f1f8ff }
+nav, .actions { display:flex; gap:clamp(7px,.85vw,16px) }
+button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:6px;
+  border:1px solid #293e58;
+  background:#091524ed;
+  color:inherit;
+  font:inherit;
+  text-transform:inherit;
+  cursor:pointer;
+  pointer-events:auto;
+}
+button:hover { border-color:var(--mint); color:var(--mint) }
+button:active {transform:translateY(1px)}
+nav button { width:clamp(36px,3.42vw,54px); aspect-ratio:1; padding:0 }
+nav svg { width:52% }
+.silent, .muted .waves,[hidden] {display:none!important}
+.muted .silent { display:block!important }
+footer {bottom:4.4vh; letter-spacing:.1em; text-shadow:0 1px 4px #020412}
+.health {width:clamp(192px,18vw,340px); --ink:var(--mint)}
+.health.low { --ink:#ff6957 }
+.health>div:first-child, .gun, #shell { display:flex; align-items:center; gap:.75em }
+.health svg {width:1.8em; color:var(--ink)}
+.health strong { margin-left:auto; color:var(--ink) }
+#meter {
+  margin-top:1em;
+  background:#193445;
+  height:clamp(9px,0.89vw,15px);
+  mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 3px),transparent calc(10% - 3px) 10%);
+}
+#meter i {display:block; height:100%; background:var(--ink)}
+.weapons {display:grid; gap:.62em}
+.gun svg {width:3.5em; color:var(--gold)}
+.gun svg:last-child {width:2em; margin-left:auto}
+#shell {
+  letter-spacing:inherit;
+  background:#091421e8;
+  border-color:#604832;
+  color:var(--gold);
+  padding:.44em .72em;
+  gap:1em;
+}
+#shell:hover {border-color:var(--gold)}
+#shell:disabled { opacity:.5; cursor:default }
+kbd {font:inherit; font-size:.84em; border:1px solid #aa804e; padding:0 .36em; border-radius:3px}
+#ammo {display:flex; margin-left:auto; gap:.38em}
+#ammo i {display:flex; width:1.25em}
+#ammo svg {width:100%; stroke-linejoin:miter; stroke-width:1.7}
+#ammo .spent {opacity:.23}
+#notice {
+  position:absolute;
+  top:32%; left:50%; transform:translate(-50%,-50%);
+  pointer-events:none;
+  font:900 clamp(13px,1.5vw,26px) Orbitron;
+  color:var(--mint);
+  background:#041424f5;
+  padding:.55em 1em;
+  white-space:nowrap;
+}
+dialog {
+  width:min(90vw,430px);
+  border:1px solid #31758a;
+  border-radius:10px;
+  background:#071523;
+  color:#e9f8ff;
+  padding:26px;
+}
+dialog::backdrop {background:#000612b5}
+h2 {font:900 23px Orbitron; color:var(--mint); margin:0}
+p {font-size:14px; line-height:1.55; text-transform:none}
+.actions {margin-top:22px}
+.actions button {font:900 13px Orbitron; padding:12px 18px; letter-spacing:.05em}
+#resume {background:var(--mint); color:#031424}
+@media (max-width:800px), (max-height:550px) {
+  :root {--pad:15px; --ui:10px}
+  header {top:14px}
+  footer {bottom:14px}
+  h1 {font-size:16px}
+  nav button {width:33px}
+  .stats strong, .health strong {font-size:17px}
+  .health {width:152px}
+}
+@media (max-aspect-ratio: 9/10) {
+  .stats { top:6.5vh; left:0; transform:none }
+  .stats div {padding:0 16px}
+  .stats div:first-child {padding-left:0}
+  .health {width:29vw}
+  .health>div:first-child {gap:.4em}
+  .health svg {width:1.45em}
+  .weapons {font-size:9px}
+  .gun {gap:.4em}
+  .gun svg {width:2.7em}
+  #shell {min-height:36px; gap:.4em}
+  footer {bottom:3vh}
+}
+@media (max-width:500px) {
+  h1 {font-size:14px}
+  .gun svg:first-child, .health svg, kbd {display:none}
+  .weapons,.health {font-size:9px; letter-spacing:.055em}
+  .health {padding:5px; background:#040917cb; border-radius:4px}
+  .health strong {font-size:14px}
+}
+@media (max-height:480px) {
+  header {top:8px}
+  footer {bottom:8px}
+  .stats div {font-size:9px}
+  h1 {font-size:13px}
+  nav button {width:29px}
+  .weapons {gap:3px}
+  .health {width:145px}
+}
+
+/* Touch layout */
+#fire, .touch, .mobile .desktop, .mobile .gun, .mobile kbd { display:none }
+.mobile .touch { display:revert }
+.mobile {
+  --pad:clamp(10px,3.4vmin,28px);
+  --top:max(8px,env(safe-area-inset-top));
+  --bottom:max(12px,env(safe-area-inset-bottom));
+  --ui:clamp(11px,1.6vmin,15px);
+  overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+}
+.mobile body { -webkit-user-select:none; touch-action:auto }
+.mobile main { touch-action:none }
+.mobile header, .mobile footer {
+  left:max(var(--pad),env(safe-area-inset-left));
+  right:max(var(--pad),env(safe-area-inset-right));
+}
+.mobile header {
+  top:var(--top);
+  display:grid;
+  grid-template-columns:auto auto auto auto;
+  grid-template-areas:"logo score hp nav";
+}
+.mobile h1 { grid-area:logo; font-size:clamp(14px,2.15vw,24px) }
+.mobile nav {grid-area:nav; gap:clamp(4px,1.2vw,10px); justify-self:end}
+.mobile nav button {width:clamp(42px,6vmin,52px)}
+.mobile .stats {
+  grid-area:score;
+  position:static;
+  transform:none;
+  align-items:center;
+}
+.mobile .stats div { padding:0 1.7vw; font-size:.9em }
+.mobile .stats div:first-child {padding-left:0}
+.mobile .stats div:last-child {padding-right:0}
+.mobile .stats strong,.mobile .health strong {font-size:clamp(16px,2.45vmin,24px)}
+.mobile .stats strong {margin-top:.2em}
+.mobile .health {
+  grid-area:hp;
+  justify-self:end;
+  width:clamp(112px,16vw,180px);
+  letter-spacing:.06em;
+  font-size:var(--ui);
+  background:none;
+  padding:0;
+}
+.mobile .health>div:first-child {gap:.36em}
+.mobile .health svg {display:block; width:1.5em}
+.mobile #meter {margin-top:.58em; height:8px}
+.mobile footer {bottom:var(--bottom)}
+.mobile .weapons {
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  font:900 clamp(12px,2vmin,17px) Orbitron;
+  letter-spacing:.08em;
+}
+.mobile #shell,.mobile #fire {
+  display:flex;
+  width:clamp(94px,26vmin,142px);
+  height:clamp(56px,15vmin,80px);
+  border-radius:10px;
+  padding:0;
+  gap:.5em;
+  letter-spacing:inherit;
+  touch-action:none;
+}
+.mobile #shell {
+  flex-direction:column;
+  gap:4px;
+  border-color:#dd9949;
+  background:#211811ed;
+}
+.mobile #ammo { margin:0; gap:.5em }
+.mobile #ammo i {width:1.45em}
+.mobile #fire {
+  background:#58ffdb;
+  border-color:#c5fff3;
+  color:#022027;
+  box-shadow:0 0 18px #36fcd62b;
+}
+.mobile #fire svg {width:1.9em}
+.mobile #fire.held {color:#cafff4; background:#0b594f; border-color:var(--mint)}
+.mobile #shell:active {background:#523115}
+#hint {
+  position:absolute;
+  bottom:18%;
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  pointer-events:none;
+  letter-spacing:.09em;
+  color:#e1f8ff;
+  font-size:clamp(11px,1.7vmin,15px);
+  text-shadow:0 1px 3px #010617, 0 0 6px #010617;
+}
+.mobile dialog {
+  padding:18px;
+  max-height:calc(100% - var(--top) - var(--bottom) - 16px);
+  overflow:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+}
+.mobile .actions button {min-height:46px; flex:1; padding:8px}
+.mobile #notice {font-size:clamp(10px,3.1vw,16px)}
+@media (min-aspect-ratio: 6/5) and (max-width:740px) {
+  .mobile header {grid-template-columns:auto auto auto;grid-template-areas:"score hp nav"}
+  .mobile h1 {display:none}
+}
+@media (max-aspect-ratio: 6/5) {
+  .mobile header {
+    grid-template-columns:1fr auto;
+    grid-template-areas:"logo nav" "score hp";
+    row-gap:clamp(8px,1.7vh,20px);
+  }
+  .mobile h1 {font-size:clamp(13px,4.25vw,25px)}
+  .mobile .stats div {padding:0 4vw}
+  .mobile .health {width:clamp(115px,33vw,200px)}
+  .mobile .stats strong,.mobile .health strong {font-size:clamp(16px,4.7vw,24px)}
+}
+@media (max-width:365px) {
+  .mobile h1 svg {display:none}
+  .mobile .health {width:94px}
+  .mobile .stats div {padding:0 3vw}
+}
+@media (max-height:480px) {
+  .mobile { --top:max(3px,env(safe-area-inset-top)) }
+  .mobile dialog {width:min(84vw,630px); padding:14px}
+  .mobile h2 {font-size:18px}
+  .mobile p {font-size:12px; margin:8px 0; line-height:1.35}
+  .mobile .actions {margin-top:10px}
+}

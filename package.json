@@ -1,0 +1,19 @@
+{
+  "name": "vector-attack",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "start": "node build.mjs --serve"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/orbitron": "^6.0.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0"
+  }
+}
