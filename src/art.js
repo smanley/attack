@@ -214,22 +214,22 @@ function canopy(c, ink, wire, tones) {
   path(c, [0, -88, 0, -46], ink, 1.2)
 }
 
-export function supply(c, drop, aspect) {
+export function supply(c, drop, scaleX, scaleY) {
   const health = drop.kind === 'health'
   const ink = health ? '#7affde' : '#ffda77'
   const wire = health ? '#31d8b3' : '#ffa637'
   const tones = health ? ['#061f2b', '#12695d', '#0a3c42'] : ['#251922', '#955024', '#513022']
   c.save()
   c.translate(drop.x, drop.y)
-  c.scale(Math.min(2, Math.max(0.84, aspect)), Math.max(0.76, Math.min(1, 2 / aspect)))
+  c.scale(scaleX, scaleY)
   c.globalAlpha = Math.min(1, 14 - drop.age)
   c.lineJoin = 'miter'
   if (!drop.landed) {
-    c.rotate(0.08 * Math.cos(drop.age * 1.28))
+    c.rotate(drop.tilt)
     canopy(c, ink, wire, tones)
   } else {
     path(c, [-28, 18, -14, 13, 16, 13, 28, 18, 14, 23, -16, 23], wire, 1, '#071121')
-    c.translate(0, -2 + Math.sin(4 * drop.age) * 1.5)
+    c.translate(0, drop.bob)
   }
   // Cut corners and a pitched lid frame the individual supply insignia.
   path(c, [-23, -11, -15, -19, 15, -19, 23, -11, 23, 11, 15, 17, -15, 17, -23, 11], ink, 1.7, tones[0])

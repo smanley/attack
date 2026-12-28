@@ -233,10 +233,13 @@ test('a survivor abandons broken cover and progresses to the next wall', () => {
   assert.ok(unit.ty > unit.y)
 })
 
-test('ten breaches end the game, freeze play and prevent further shots', () => {
+test('without repairs ten breaches end the game, freeze play and prevent further shots', () => {
   const g = start()
   shoot(g, 0, 265)
-  advance(g, 60)
+  advance(g, 13)
+  const repair = g.drops.find((d) => d.kind === 'health')
+  shoot(g, repair.x, repair.y)
+  advance(g, 47)
   assert.equal(g.hp, 0)
   assert.equal(g.phase, 'over')
   assert.equal(g.events.filter((e) => e.type === 'breach').length, 10)
@@ -293,7 +296,7 @@ test('incoming troops use a destroyed segment as a gap and avoid intact walls', 
   assert.equal(u.row, 1)
 })
 
-test('shooting parachuting supplies restores a bomb or health, once per crate', () => {
+test('shooting the crate or its canopy destroys the entire delivery', () => {
   const g = start()
   g.units = []
   g.spawnDelay = 50
@@ -306,12 +309,35 @@ test('shooting parachuting supplies restores a bomb or health, once per crate', 
   advance(g, 0.5)
   assert.ok(bomb.y > height && !bomb.landed)
   shoot(g, bomb.x, bomb.y)
-  assert.equal(g.shells, 3)
+  assert.equal(g.shells, 2)
   assert.equal(g.drops.length, 0)
   advance(g, 5)
   const health = g.drops[0]
   assert.equal(health.kind, 'health')
-  shoot(g, health.x, health.y)
+  g.aspect = 2
+  g.dropScaleY = 0.76
+  shoot(g, health.x, health.y - 65 * g.dropScaleY)
+  advance(g, 7)
+  assert.equal(g.hp, 70)
+  assert.equal(g.drops.length, 0)
+  assert.equal(g.events.filter((e) => e.type === 'lost').length, 2)
+  assert.equal(g.events.filter((e) => e.type === 'supply').length, 0)
+})
+
+test('intact supplies deliver automatically on landing, once per crate', () => {
+  const g = start()
+  g.units = []
+  g.spawnDelay = 50
+  g.hp = 70
+  shoot(g, 0, 620, true)
+  advance(g, 11.8)
+  assert.equal(g.drops.length, 2)
+  assert.equal(g.shells, 2)
+  advance(g, 0.4)
+  assert.equal(g.shells, 3)
+  assert.equal(g.hp, 70)
+  assert.equal(g.drops.length, 1)
+  advance(g, 6)
   assert.equal(g.hp, 90)
   assert.equal(g.drops.length, 0)
   assert.deepEqual(
@@ -320,28 +346,53 @@ test('shooting parachuting supplies restores a bomb or health, once per crate', 
   )
 })
 
-test('full supplies stay available after landing, respect limits and expire', () => {
+test('full supplies wait after landing, respect limits and expire', () => {
   const g = start()
   g.units = []
   g.spawnDelay = 50
   shoot(g, 0, 200)
   advance(g, 18.2)
   assert.equal(g.drops.length, 2)
-  for (const crate of g.drops) {
-    assert.ok(crate.landed)
-    shoot(g, crate.x, crate.y)
-    advance(g, 0.15)
-  }
-  assert.equal(g.drops.length, 2)
-  assert.equal(g.shells, 3)
-  assert.equal(g.hp, 100)
+  assert.ok(g.drops.every((d) => d.landed))
   g.hp = 90
-  const health = g.drops[1]
-  shoot(g, health.x, health.y)
+  step(g)
   assert.equal(g.hp, 100)
+  assert.equal(g.events.at(-1).label, '+10 HP')
   assert.equal(g.drops.length, 1)
   advance(g, 1)
   assert.equal(g.drops.length, 0)
+  assert.equal(g.shells, 3)
+})
+
+test('direct hits destroy even full landed crates, and bombs still cost ammo', () => {
+  const g = start()
+  g.units = []
+  g.spawnDelay = 50
+  shoot(g, 0, 200)
+  advance(g, 18.2)
+  const [bomb, health] = g.drops
+  shoot(g, bomb.x, bomb.y, true)
+  step(g)
+  assert.equal(g.shells, 2)
+  assert.equal(g.drops.length, 1)
+  shoot(g, health.x, health.y)
+  g.hp = 60
+  step(g)
+  assert.equal(g.hp, 60)
+  assert.equal(g.drops.length, 0)
+  assert.equal(g.events.filter((e) => e.type === 'lost').length, 2)
+})
+
+test('a bullet stopped by a supply crate cannot also hit a soldier behind it', () => {
+  const g = start()
+  const u = g.units[0]
+  g.units = [u]
+  g.drops = [{ kind: 'health', x: u.x, y: u.y - 12, age: 3 }]
+  shoot(g, u.x, u.y - 12)
+  assert.equal(g.drops.length, 0)
+  assert.equal(g.score, 0)
+  assert.equal(g.units.length, 1)
+  assert.equal(g.traces.length, 0)
 })
 
 test('the gait alternates legs in depth, turns with the route and bends into cover', () => {

@@ -23,7 +23,7 @@ On a phone, the game selects touch controls automatically. The [mobile link](htt
 - Each soldier killed earns 100 points with the machine gun or 200 with a bomb. Each breach costs 10 of your 100 HP. At zero HP the run ends.
 - Ten machine-gun hits on the same brick destroy it. Unsupported blocks can fall. Ground bullet holes and bomb craters fade over 30 seconds.
 - Bombs fracture blocks near the impact, knock neighboring blocks loose and hit nearby soldiers behind cover. Aim low to take out supporting blocks. The resulting gaps and piles of rubble affect what you can hit.
-- Shoot a parachuting supply crate to collect it. Gold gives one bomb and green repairs up to 20 HP. Each crate stays for seven seconds after landing. If you already have three bombs or 100 HP, the corresponding crate remains available until it expires or the wave ends.
+- Let airdrops land to collect them automatically. A direct hit on the parachute or crate destroys the supplies. Gold gives one bomb and green repairs up to 20 HP. If you already have three bombs or 100 HP, the corresponding crate waits up to seven seconds after landing and delivers as soon as you have room. The wave ending clears unused crates.
 - Clear the field to advance. Your bombs refill to three between waves. Turret damage, rubble and hits to surviving blocks carry over. Restart from the pause menu to reset the field.
 
 

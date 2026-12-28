@@ -153,7 +153,7 @@ function advance(g, u, dt) {
   return false
 }
 
-// Supply crates drift down the flanks, then wait on the ground for pickup.
+// Intact crates deliver on landing or wait for capacity for up to seven seconds.
 const supplies = [
   { kind: 'bomb', time: 5, side: -1 },
   { kind: 'health', time: 11, side: 1 },
@@ -167,27 +167,38 @@ function updateDrops(g, dt) {
     }
   }
   g.waveTime += dt
-  for (const d of g.drops) {
+  for (let i = g.drops.length - 1; i >= 0; i--) {
+    const d = g.drops[i]
     d.age += dt
     const t = Math.min(1, d.age / 7)
     d.x = d.base + 32 * Math.sin(t * 9)
     d.y = 104 + 508 * t
     d.landed = t === 1
+    d.tilt = d.landed ? 0 : 0.08 * Math.cos(d.age * 1.28)
+    d.bob = d.landed ? -2 + Math.sin(4 * d.age) * 1.5 : 0
+    if (d.age >= 14) g.drops.splice(i, 1)
+    else if (d.landed) deliver(g, d)
   }
-  while (g.drops[0]?.age >= 14) g.drops.shift()
 }
 
 export function dropAt(g, x, y) {
-  return g.drops.find((d) => Math.abs(d.x - x) <= 26 * g.aspect && Math.abs(d.y - y) <= 23)
+  return g.drops.find((d) => {
+    // Undo the sway and screen scaling before testing the crate and canopy.
+    const dx = (x - d.x) / g.aspect
+    const dy = (y - d.y) / (g.dropScaleY ?? 1)
+    const c = Math.cos(d.tilt ?? 0),
+      s = Math.sin(d.tilt ?? 0)
+    const across = Math.abs(dx * c + dy * s)
+    const height = dy * c - dx * s
+    if (across <= 23 && Math.abs(height - (d.bob ?? 0) + 1) <= 18) return true
+    return !d.landed && height <= -48 && (across / 43) ** 2 + ((height + 48) / 40) ** 2 <= 1
+  })
 }
 
-export function supplyAmount(g, d) {
-  return d.kind === 'health' ? Math.min(20, 100 - g.hp) : Math.min(1, SHELLS - g.shells)
-}
-
-function collect(g, d) {
-  const amount = supplyAmount(g, d)
+function deliver(g, d) {
   const health = d.kind === 'health'
+  const amount = health ? Math.min(20, 100 - g.hp) : Math.min(1, SHELLS - g.shells)
+  if (!amount) return
   if (health) g.hp += amount
   else g.shells += amount
   g.drops.splice(g.drops.indexOf(d), 1)
@@ -201,14 +212,18 @@ export function shoot(g, x, y, shell = false) {
   const hit = pick(g, x, y)
   const stone = hit?.marks ? hit : null
   g.events.push({ type: shell ? 'shell' : 'shot', x, y })
+  const drop = dropAt(g, x, y)
+  if (drop) {
+    g.drops.splice(g.drops.indexOf(drop), 1)
+    g.events.push({ type: 'lost', x: drop.x, y: drop.y, label: 'DROP LOST' })
+  }
   if (shell) {
     g.shells--
     g.shellDelay = 0.55
     if (y > HORIZON && g.masonry.blast(x, y, stone)) g.events.push({ type: 'break', x, y })
   } else {
     g.gunDelay = 0.1
-    const drop = dropAt(g, x, y)
-    if (drop && supplyAmount(g, drop)) return collect(g, drop)
+    if (drop) return
     if (stone) {
       markStone(stone, x, y, g.random() * Math.PI)
       if (stone.marks.length === BRICK_HITS) {

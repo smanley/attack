@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { tapTarget, touchControls } from '../src/touch.js'
 import { soldierHeight } from '../src/game.js'
 
-test('tap assistance uses screen distance and preserves direct hits', () => {
+test('tap assistance targets soldiers, preserves direct hits and never snaps onto supplies', () => {
   const unit = { x: 0, y: 310 }
   const y = unit.y - soldierHeight(unit) / 2
   const game = { aspect: 1, units: [unit], drops: [], masonry: { stones: [] } }
@@ -11,7 +11,7 @@ test('tap assistance uses screen distance and preserves direct hits', () => {
   assert.deepEqual(tapTarget(game, 36, y, 844, 390), { x: 36, y })
   assert.deepEqual(tapTarget(game, 4, y, 390, 844), { x: 4, y })
   game.drops.push({ x: 160, y, kind: 'bomb' })
-  assert.deepEqual(tapTarget(game, 120, y, 390, 844), { x: 160, y })
+  assert.deepEqual(tapTarget(game, 120, y, 390, 844), { x: 120, y })
 })
 
 function controls() {

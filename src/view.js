@@ -1,6 +1,6 @@
 import { vectorText } from './lettering.js'
 import { landscape } from './landscape.js'
-import { WIDTH, HEIGHT, HORIZON, BLAST, clamp, pick, dropAt, supplyAmount } from './game.js'
+import { WIDTH, HEIGHT, HORIZON, BLAST, clamp, pick, dropAt } from './game.js'
 import { soldier, fragment } from './infantry-view.js'
 import { path, ring, block, groundTrace, supply, blastWave } from './art.js'
 import { turret, GUN_SIZE } from './turret.js'
@@ -22,6 +22,7 @@ export function resize(g, mobile) {
   sightScale = mobile ? clamp(pixels, 0.74, 0.94) / pixels : 1
   labelScale = mobile ? Math.max(1, 0.82 / pixels) : 1
   g.aspect = clamp(aspect, 0.84, 2)
+  g.dropScaleY = clamp(2 / aspect, 0.76, 1)
   gunScale = clamp(aspect, 0.74, 1.15)
   for (const canvas of [field, document.querySelector('#sky')]) {
     // Keep the static sky sharp while limiting the work on each animation frame.
@@ -51,9 +52,16 @@ export function clearEffects() {
 }
 
 export function addEffect({ type, x, y, small, label, points }) {
-  if (type === 'kill' || type === 'supply') {
+  if (type === 'kill' || type === 'supply' || type === 'lost') {
     const text = points ? '+' + points : label
-    const ink = text.endsWith('HP') ? '#60ffce' : points === 100 ? '#fff0bb' : '#ffbd54'
+    const ink =
+      type === 'lost'
+        ? '#ff6250'
+        : text.endsWith('HP')
+          ? '#60ffce'
+          : points === 100
+            ? '#fff0bb'
+            : '#ffbd54'
     popups.push({ x, y, text, ink, age: 0, duration: points ? 0.85 : 1.15 })
     if (type === 'supply') return
   }
@@ -62,7 +70,11 @@ export function addEffect({ type, x, y, small, label, points }) {
   if (type === 'breach') damage = 1
   const heavy = type === 'shell' || (type === 'break' && !small) || type === 'breach'
   const color =
-    type === 'kill' || type === 'breach' ? '#ff5848' : type === 'break' ? '#46deff' : '#ffba44'
+    type === 'kill' || type === 'breach' || type === 'lost'
+      ? '#ff5848'
+      : type === 'break'
+        ? '#46deff'
+        : '#ffba44'
   const sparks = Array.from({ length: heavy ? 30 : fire || type === 'kill' ? 4 : 11 }, () => {
     const speed = 70 + Math.random() * (heavy ? 330 : 135)
     const dir = Math.random() * Math.PI * 2
@@ -166,7 +178,7 @@ export function render(g, aim, dt) {
     else if (actor.life) fragment(c, actor, g.aspect)
     else soldier(c, actor, g.aspect)
   }
-  for (const d of g.drops) supply(c, d, aspect)
+  for (const d of g.drops) supply(c, d, g.aspect, g.dropScaleY)
   const { x, y } = aim
   const angle = clamp(Math.atan2(x / gunScale, Math.max(30, 789 - y)), -1.12, 1.12)
   const length = clamp(Math.hypot(x / gunScale, 789 - y) / 175, 0.61, 1)
@@ -176,20 +188,14 @@ export function render(g, aim, dt) {
   drawPopups(dt)
   const target = pick(g, x, y)
   const drop = dropAt(g, x, y)
-  const color = drop
-    ? drop.kind === 'health'
-      ? '#60ffce'
-      : '#ffbd54'
-    : target && !target.marks
-      ? '#ff6250'
-      : '#ffbe53'
+  const color = drop || (target && !target.marks) ? '#ff6250' : '#ffbe53'
   c.save()
   c.translate(x, y)
   c.scale(aspect * sightScale, sightScale)
-  if (drop && !supplyAmount(g, drop)) {
+  if (drop) {
     c.save()
     c.translate(0, 34)
-    vectorText(c, 'FULL', color, 11)
+    vectorText(c, 'STOP', color, 11)
     c.restore()
   }
   c.shadowBlur = 6

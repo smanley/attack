@@ -48,11 +48,12 @@ export function sound(type) {
     shot: [3500, 130, 0.44, 0.14],
     shell: [1800, 55, 0.92, 0.68],
     break: [4300, 160, 0.56, 0.54],
+    lost: [860, 95, 0.1, 0.28],
     supply: [520, 1320, 0.1, 0.24],
     kill: [690, 170, 0.07, 0.13],
     breach: [192, 46, 0.16, 0.56],
   }[type]
-  const tone = type === 'supply' || type === 'breach' || type === 'kill'
+  const tone = type === 'lost' || type === 'supply' || type === 'breach' || type === 'kill'
   const src = tone ? ctx.createOscillator() : ctx.createBufferSource()
   const filter = ctx.createBiquadFilter(),
     amp = ctx.createGain()

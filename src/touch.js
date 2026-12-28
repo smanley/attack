@@ -6,10 +6,10 @@ export function tapTarget(game, x, y, width, height) {
   if (dropAt(game, x, y) || pick(game, x, y)) return { x, y }
   let nearest = 17
   let target = { x, y }
-  for (const actor of [...game.drops, ...game.units]) {
-    const cy = actor.kind ? actor.y : actor.y - soldierHeight(actor) / 2
+  for (const actor of game.units) {
+    const cy = actor.y - soldierHeight(actor) / 2
     const distance = Math.hypot(((actor.x - x) * width) / WIDTH, ((cy - y) * height) / HEIGHT)
-    if (distance < nearest && (actor.kind || pick(game, actor.x, cy) === actor)) {
+    if (distance < nearest && !dropAt(game, actor.x, cy) && pick(game, actor.x, cy) === actor) {
       target = { x: actor.x, y: cy }
       nearest = distance
     }
