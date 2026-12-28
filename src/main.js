@@ -123,6 +123,10 @@ function track(e) {
 field.oncontextmenu = (e) => e.preventDefault()
 if (mobile) {
   document.documentElement.classList.add('mobile')
+  // Safari can start a page pinch even with the viewport locked.
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(type, (event) => event.preventDefault(), { passive: false })
+  }
   $('header').append($('.health'))
   field.setAttribute('aria-label', 'Battlefield. Drag to aim or tap a target to shoot.')
   $('#shell').title = 'Launch bomb at the sight'

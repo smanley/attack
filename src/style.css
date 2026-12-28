@@ -181,7 +181,8 @@ p {font-size:14px; line-height:1.55; text-transform:none}
   -webkit-tap-highlight-color:transparent;
   -webkit-touch-callout:none;
 }
-.mobile body { -webkit-user-select:none; touch-action:auto }
+.mobile, .mobile body { touch-action:pan-y }
+.mobile body { -webkit-user-select:none }
 .mobile main { touch-action:none }
 .mobile header, .mobile footer {
   left:max(var(--pad),env(safe-area-inset-left));

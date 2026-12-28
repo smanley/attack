@@ -26,6 +26,7 @@ Before publishing, check both entry points in a browser.
 
 - Shoot one exposed soldier and check for 100 points. Hit a support with a bomb and watch the wall settle.
 - Drag without firing, hold Fire while steering, then release. Tap Bomb while steering and check that exactly one bomb is spent.
+- On a phone, pinch and double-tap on the field and in Help. The game should stay at 1×. Rotate to landscape and check that you can still scroll through Help.
 - Rotate during play. Pause, resume, then restart. Check that the HUD fits, the trigger releases and the opening patrol returns.
 
 ## GitHub Pages
