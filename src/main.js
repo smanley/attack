@@ -2,7 +2,7 @@ import './style.css'
 import { initPhysics } from './masonry.js'
 import { WIDTH, HEIGHT, STEP, clamp, newGame, step, shoot } from './game.js'
 import { resize, render, addEffect, clearEffects } from './view.js'
-import { enableSound, sound } from './sound.js'
+import { enableSound, sound, clearPendingSound } from './sound.js'
 import { touchControls, tapTarget } from './touch.js'
 
 const $ = (selector) => document.querySelector(selector)
@@ -41,6 +41,7 @@ function hud() {
 }
 
 function stop() {
+  clearPendingSound()
   keys.clear()
   touch?.stop()
   pointer = null
@@ -68,12 +69,14 @@ function restart() {
   dialog.close()
 }
 function resume() {
+  if (!muted) enableSound()
   if (game.phase === 'over') restart()
   else dialog.close()
 }
 function toggleAudio() {
   muted = !muted
-  if (!muted) enableSound()
+  if (muted) clearPendingSound()
+  else enableSound()
   $('#audio').classList.toggle('muted', muted)
   $('#audio').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
 }
@@ -123,6 +126,14 @@ function track(e) {
 field.oncontextmenu = (e) => e.preventDefault()
 if (mobile) {
   document.documentElement.classList.add('mobile')
+  // Some mobile browsers only grant audio playback when a touch ends.
+  document.addEventListener(
+    'touchend',
+    () => {
+      if (!muted && !dialog.open) enableSound()
+    },
+    { passive: true },
+  )
   // Safari can start a page pinch even with the viewport locked.
   for (const type of ['gesturestart', 'gesturechange']) {
     document.addEventListener(type, (event) => event.preventDefault(), { passive: false })

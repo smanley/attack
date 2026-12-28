@@ -1,18 +1,48 @@
 // Short noise transients and pitch envelopes, created only after user input.
-let ctx, noise
+let ctx, noise, pending
+
+export function clearPendingSound() {
+  pending = undefined
+}
+
+function playPending() {
+  if (ctx.state !== 'running' || !pending) return
+  const { type, time } = pending
+  clearPendingSound()
+  if (performance.now() - time < 300) sound(type)
+}
+
 export function enableSound() {
-  if (!window.AudioContext) return
-  if (!ctx) {
-    ctx = new AudioContext()
+  const Audio = window.AudioContext || window.webkitAudioContext
+  if (!Audio) return
+  if (!ctx || ctx.state === 'closed') {
+    try {
+      ctx = new Audio()
+    } catch {
+      // The device can be unavailable. Keep the controls usable and retry later.
+      return
+    }
+    ctx.onstatechange = playPending
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
-  // A device can be unavailable. Retry on the next user gesture.
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    ctx
+      .resume()
+      .then(playPending)
+      .catch(() => {})
+  }
 }
 export function sound(type) {
-  if (!ctx || ctx.state !== 'running') return
+  if (!ctx) return
+  const weapon = type === 'shot' || type === 'shell'
+  if (ctx.state !== 'running') {
+    // Keep only the latest report while a phone is unlocking its audio device.
+    if (weapon) pending = { type, time: performance.now() }
+    return
+  }
+  if (weapon) clearPendingSound()
   const t = ctx.currentTime
   const [freq, end, volume, duration] = {
     shot: [3500, 130, 0.44, 0.14],
