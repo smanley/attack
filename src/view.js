@@ -1,7 +1,8 @@
 import { vectorText } from './lettering.js'
 import { landscape } from './landscape.js'
 import { WIDTH, HEIGHT, HORIZON, BLAST, clamp, pick, dropAt, supplyAmount } from './game.js'
-import { path, ring, soldier, block, groundTrace, supply, fragment, blastWave } from './art.js'
+import { soldier, fragment } from './infantry-view.js'
+import { path, ring, block, groundTrace, supply, blastWave } from './art.js'
 import { turret, GUN_SIZE } from './turret.js'
 
 const field = document.querySelector('#field')
@@ -162,7 +163,7 @@ export function render(g, aim, dt) {
   )
   for (const actor of actors) {
     if (actor.marks) block(c, actor)
-    else if (actor.life) fragment(c, actor)
+    else if (actor.life) fragment(c, actor, g.aspect)
     else soldier(c, actor, g.aspect)
   }
   for (const d of g.drops) supply(c, d, aspect)

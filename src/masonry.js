@@ -1,30 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat'
+import { EYE, CENTER, scaleAt, groundZ, worldPoint, rotate } from './space.js'
+import { breakApart, stepParts } from './breakup.js'
 
 export const initPhysics = () => RAPIER.init()
-
-// Screen coordinates are measured from the top center. Positive z points
-// toward the turret. Inverse projection gives a world point at a given depth.
-const FOCAL = 800,
-  EYE = 22,
-  CENTER = 140
-const scaleAt = (z) => -FOCAL / z
-const groundZ = (y) => (-FOCAL * EYE) / (y - CENTER)
-
-function worldPoint(x, y, z) {
-  const scale = scaleAt(z)
-  return { x: x / scale, y: EYE - (y - CENTER) / scale, z }
-}
-
-function rotate(q, x, y, z) {
-  const tx = 2 * (q.y * z - q.z * y),
-    ty = 2 * (q.z * x - q.x * z),
-    tz = 2 * (q.x * y - q.y * x)
-  return {
-    x: x + q.w * tx + q.y * tz - q.z * ty,
-    y: y + q.w * ty + q.z * tx - q.x * tz,
-    z: z + q.w * tz + q.x * ty - q.y * tx,
-  }
-}
 
 // Consistent winding lets the same projected faces drive drawing and picking.
 const sides = [
@@ -35,14 +13,6 @@ const sides = [
   [5, 1, 3, 7],
   [0, 4, 6, 2],
 ]
-// Four alternating corners form a tetrahedron for pointed debris.
-const shardSides = [
-  [0, 3, 5],
-  [0, 6, 3],
-  [0, 5, 6],
-  [3, 6, 5],
-]
-
 function project(stone) {
   const { body, w, h, d } = stone
   const center = body.translation(),
@@ -55,11 +25,11 @@ function project(stone) {
     vertices.push([(center.x + v.x) * s, CENTER + (EYE - center.y - v.y) * s])
   }
   stone.faces = []
-  const faces = stone.pointed ? shardSides : sides
+  const faces = sides
   for (let i = 0; i < faces.length; i++) {
     const [a, b, c, e = c] = faces[i].map((j) => vertices[j])
     if ((b[0] - a[0]) * (e[1] - a[1]) >= (b[1] - a[1]) * (e[0] - a[0])) continue
-    stone.faces.push({ id: i, points: stone.pointed ? [...a, ...b, ...c] : [...a, ...b, ...c, ...e] })
+    stone.faces.push({ id: i, points: [...a, ...b, ...c, ...e] })
   }
   const scale = scaleAt(center.z)
   stone.x = center.x * scale
@@ -269,62 +239,15 @@ export class Masonry {
     return affected
   }
 
-  scatter(x, feet, height, bomb) {
-    const z = groundZ(feet),
-      scale = scaleAt(z)
-    const count = bomb ? 15 : 11
-    // Distribute shards around the runner. Their pattern doesn't consume
-    // gameplay randomness, so it cannot change later spawns or airdrops.
-    for (let i = 0; i < count; i++) {
-      const angle = i * 2.4 + x * 0.13
-      const pointed = i % 3 !== 0
-      const w = pointed ? 0.25 : 0.37,
-        h = pointed ? 0.16 : 0.08,
-        d = 0.105
-      const speed = (bomb ? 12.5 : 9.6) * (1 + 0.35 * Math.cos(5 * angle))
-      const body = this.world.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic()
-          .setTranslation(
-            x / scale + 0.28 * Math.cos(angle),
-            (height * (0.2 + (0.66 * i) / count)) / scale,
-            z,
-          )
-          .setLinvel(
-            speed * Math.cos(angle),
-            (bomb ? 6.3 : 5) + 6.2 * Math.sin(3 * angle),
-            speed * 0.65 * Math.sin(angle),
-          )
-          .setAngvel({ x: 11 * Math.sin(angle), y: 9 * Math.cos(angle), z: 16 * Math.cos(3 * angle) })
-          .setLinearDamping(0.55)
-          .setAngularDamping(1.2),
-      )
-      const collider = pointed
-        ? RAPIER.ColliderDesc.convexHull(new Float32Array([-w, -h, -d, w, h, -d, w, -h, d, -w, h, d]))
-        : RAPIER.ColliderDesc.cuboid(w, h, d)
-      // Light pieces collide with the terrain and blocks, but pass through
-      // each other and never enter the bullet hit test.
-      this.world.createCollider(
-        collider.setCollisionGroups(0x00020001).setDensity(0.025).setRestitution(0.62).setFriction(0.62),
-        body,
-      )
-      const piece = { body, w, h, d, pointed, life: 3.1 + 0.35 * Math.sin(angle), ink: i % 4 }
-      project(piece)
-      this.fragments.push(piece)
-    }
+  scatter(unit, x, y, bomb, aspect) {
+    this.fragments.push(...breakApart(this.world, unit, x, y, bomb, aspect))
     this.active = true
   }
 
   step() {
     if (!this.active) return
     this.world.step()
-    for (let i = this.fragments.length - 1; i >= 0; i--) {
-      const piece = this.fragments[i]
-      piece.life -= this.world.timestep
-      if (piece.life <= 0) {
-        this.world.removeRigidBody(piece.body)
-        this.fragments.splice(i, 1)
-      } else if (!piece.body.isSleeping()) project(piece)
-    }
+    stepParts(this.world, this.fragments)
     this.active = this.fragments.length > 0
     for (const stone of this.stones) {
       if (stone.body.isSleeping()) continue

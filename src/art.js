@@ -1,5 +1,3 @@
-import { soldierHeight } from './game.js'
-
 // Small vector primitives shared by the field, infantry and weapon.
 export function path(c, pts, ink, width = 1, fill) {
   c.beginPath()
@@ -166,15 +164,6 @@ export function groundTrace(c, m, aspect) {
   c.restore()
 }
 
-const shardColors = ['#ffb264', '#ff6148', '#ff433c', '#ffd08a']
-export function fragment(c, piece) {
-  c.globalAlpha = Math.min(1, piece.life / 0.85)
-  for (const { points, id } of piece.faces) {
-    path(c, points, shardColors[piece.ink], 1.15, id % 2 ? '#7f1d23' : '#381421')
-  }
-  c.globalAlpha = 1
-}
-
 function canopy(c, ink, wire, tones) {
   // Each band shares vertices with the next. Alternating light and dark
   // panels emphasize folds even when the canopy is only a few pixels tall.
@@ -272,70 +261,5 @@ export function supply(c, drop, aspect) {
     path(c, [-10, 0, -4, 1, 0, -6, 2, 3, -4, 1, -5, 10, 2, 3, 7, 5], wire, 1.1)
     path(c, [2, -5, 4, -8, 7, -7, 9, -10], ink, 1.8)
   }
-  c.restore()
-}
-
-export function soldier(c, u, aspect) {
-  const gait = Math.sin(u.phase),
-    h = soldierHeight(u)
-  c.save()
-  c.translate(u.x, u.y)
-  c.scale((h / 52) * u.face * aspect, h / 52)
-  c.fillStyle = '#000918b0'
-  c.beginPath()
-  c.ellipse(0, 0, 19, 2.5, 0, 0, Math.PI * 2)
-  c.fill()
-  const hot = '#ff634e',
-    light = '#ffab79',
-    far = '#ff423e',
-    dark = '#160e20'
-  const hip = -23 + Math.abs(gait) * 2
-  c.lineJoin = 'miter'
-  c.miterLimit = 3
-  // Angular tapered limbs and lit joints keep the run readable at a distance.
-  function limb(x, y, X, Y, width, color) {
-    const a = Math.atan2(Y - y, X - x),
-      dx = width * Math.sin(a),
-      dy = -width * Math.cos(a)
-    path(
-      c,
-      [x + dx, y + dy, X + dx * 0.6, Y + dy * 0.6, X - dx * 0.6, Y - dy * 0.6, x - dx, y - dy],
-      color,
-      1.45,
-      dark,
-    )
-  }
-  for (const side of [-1, 1]) {
-    const foot = gait * side * 15 - 2
-    const lift = 3.8 * (1 + Math.cos(u.phase) * side)
-    const knee = foot * 0.44 + 4 + lift * 0.37,
-      ky = -12 - lift * 0.74
-    const ink = side > 0 ? hot : far
-    limb(-3, hip, knee, ky, 3.15, ink)
-    limb(knee, ky, foot, -3 - lift, 2.3, ink)
-    path(
-      c,
-      [foot - 2, -5 - lift, foot - 2, -1 - lift, foot + 5, -1 - lift, foot + 2, -4 - lift],
-      ink,
-      1.45,
-      dark,
-    )
-    path(c, [knee - 2, ky - 1, knee + 0.5, ky - 2, knee + 2, ky + 1], light, 1.4)
-  }
-  c.translate(-1, hip + 23)
-  c.shadowColor = '#ff3020'
-  c.shadowBlur = 3
-  path(c, [-7, -37, -11, -35, -13, -26, -8, -26], far, 1.5, dark)
-  path(c, [-7, -37, 2, -40, 9, -34, 4, -23, -7, -22, -9, -28], hot, 1.85, dark)
-  path(c, [-7, -37, 1, -31, 9, -34, 2, -27, -7, -22], far, 1.25)
-  path(c, [-3, -43, 0, -50, 7, -52, 13, -48, 14, -43, 10, -38, 3, -37], hot, 1.65, dark)
-  c.shadowBlur = 0
-  path(c, [-3, -43, 4, -45, 13, -45, 7, -52, 4, -45, 3, -38], light, 1.32)
-  path(c, [6, -42, 13, -42], '#ffde94', 2.1)
-  path(c, [9, -33, 23, -33, 23, -30, 17, -30, 19, -25, 16, -25, 13, -30, 4, -29], hot, 1.42, dark)
-  path(c, [23, -32, 29, -32, 29, -34], light, 1.45)
-  limb(-5, -35, -6, -27, 2.7, hot)
-  limb(-6, -27, 7, -31, 2.2, light)
-  path(c, [9, -28, 13, -27, 15, -30], light, 1.7)
   c.restore()
 }

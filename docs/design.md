@@ -18,6 +18,14 @@ The fixed camera keeps the whole field visible. The four narrow rear spans leave
 4. A bomb crate appears five seconds into the wave and a repair crate at eleven seconds. They descend for seven seconds and wait on the ground for seven more. Shoot a crate to take one bomb or repair up to 20 HP. A full turret leaves the corresponding crate available.
 5. A breach takes 10 HP from the turret's initial 100. Zero ends the run. Clearing a wave refills the three bombs and gives a two-second break. Later waves add three soldiers each, with faster movement and more frequent arrivals up to a cap.
 
+## Infantry in motion
+
+![Five views of a wireframe soldier running, turning and crouching with a rifle](images/infantry.png)
+
+Each soldier has 15 moving parts. The gold visor helps the player follow the head as the soldier turns and drops behind cover. The boots alternate between a planted stance and a lifted stride. The shoulders twist while the hands hold the rifle.
+
+Machine-gun hits knock the soldier backward. The part nearest the shot takes an extra impulse, then the joints give way. Bombs separate all the parts immediately and send them flying away from the blast. The helmet, pack, rifle and armor can all bounce off bricks and land on the grid.
+
 ## Visual language
 
 The wireframe mountains, striped sun and perspective grid carry forward the look of [Vector Siege](https://smanley.github.io/blocks/). Cyan edges show masonry, red outlines mark infantry, and mint identifies the turret and repairs. The sight changes color over exposed targets and supplies. A faceted canopy, crate symbol and stroke lettering distinguish pickup types even when the crate crosses a busy wall.

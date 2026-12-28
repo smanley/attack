@@ -1,4 +1,7 @@
 import { Masonry, covered, faceAt, markStone } from './masonry.js'
+import { heading, soldierHeight } from './infantry.js'
+import { groundZ, scaleAt } from './space.js'
+export { soldierHeight }
 
 // Coordinates on the projection plane, with (0,0) at top center.
 // Depth is the projected ground position of a pair of boots or a wall.
@@ -12,10 +15,6 @@ export const STEP = 1 / 120,
   BRICK_HITS = 10,
   BLAST = 102
 export const clamp = (n, low, high) => Math.min(high, Math.max(n, low))
-
-export function soldierHeight(unit) {
-  return (32 + (unit.y - 300) * 0.094) * (unit.hold > 0 ? 0.71 : 1)
-}
 
 // Test the same silhouettes in front-to-back order as the painter's algorithm.
 // Aiming through a wall cannot hit the soldier crouched behind it.
@@ -101,11 +100,15 @@ function approach(g, u, row, index) {
     u.tx = wall.x + (g.random() - 0.5) * wall.w * 0.64
     u.ty = wall.y - wall.cap - 3
   }
-  u.face = Math.sign(u.tx - u.x) || 1
+  if (u.yaw === undefined) u.yaw = heading(u)
 }
 
 function advance(g, u, dt) {
   const wall = u.wall
+  const turn = heading(u) - u.yaw
+  u.yaw += clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -dt * 10, dt * 10)
+  u.duck = clamp((u.duck ?? 0) + (u.hold > 0 ? 1 : -1) * dt * 7, 0, 1)
+  u.velocity = 0
   // Still head for the gap if cover was destroyed during the approach.
   // Turning early could send a runner through a neighboring segment.
   if (wall && u.hold > 0 && !covered(wall, u.x)) {
@@ -122,9 +125,15 @@ function advance(g, u, dt) {
   const distance = Math.hypot(dx, dy * 2.4)
   const stride = 0.78 * dt * (88 + (u.y - 300) * 0.21) * u.speed * Math.min(2.1, 1 + (g.wave - 1) * 0.08)
   if (distance > stride) {
+    const z = groundZ(u.y),
+      oldX = u.x / scaleAt(z)
     u.x += (stride * dx) / distance
     u.y += (stride * dy) / distance
-    u.phase += stride * 0.15
+    const nextZ = groundZ(u.y)
+    u.velocity = Math.hypot(u.x / scaleAt(nextZ) - oldX, nextZ - z) / dt
+    // Match foot speed to distance traveled, with a cap on steep approaches.
+    const legSwing = (soldierHeight(u) * 0.19) / scaleAt(nextZ)
+    u.phase += dt * Math.min(18, (1.25 * u.velocity) / legSwing)
     return false
   }
   u.x = u.tx
@@ -133,8 +142,8 @@ function advance(g, u, dt) {
   if (u.stage === 'approach' && covered(wall, u.x)) {
     u.hold = 0.68 + g.random() * 1.22
     u.stage = 'flank'
-    u.face = g.random() < 0.68 ? -Math.sign(wall.x || u.x || 1) : u.x < wall.x ? -1 : 1
-    u.tx = wall.x + u.face * (wall.w / 2 + 32)
+    const side = g.random() < 0.68 ? -Math.sign(wall.x || u.x || 1) : u.x < wall.x ? -1 : 1
+    u.tx = wall.x + side * (wall.w / 2 + 32)
   } else if (u.stage === 'flank') {
     u.stage = 'pass'
     u.ty = wall.y + 24
@@ -216,7 +225,7 @@ export function shoot(g, x, y, shell = false) {
   g.units = g.units.filter((u) => {
     const cy = u.y - soldierHeight(u) / 2
     if (hit !== u && !(shell && Math.hypot((u.x - x) / g.aspect, cy - y) < BLAST)) return true
-    g.masonry.scatter(u.x, u.y, soldierHeight(u), shell)
+    g.masonry.scatter(u, x, y, shell, g.aspect)
     g.score += points
     g.events.push({ type: 'kill', x: u.x, y: cy, points })
     return false

@@ -12,6 +12,12 @@
 
 Bullet marks store a face index and two local coordinates. The tenth hit removes the body and wakes its neighbors. Bombs use a projected radius for infantry and a world-space impulse for masonry. A direct blast can split a full brick into four smaller bodies. Neighboring stones receive a weaker impulse with distance. Gravity, friction and impact determine where they settle.
 
+## Animated infantry and impacts
+
+[infantry.js](../src/infantry.js) builds the soldier from faceted meshes. The running pose follows the route in world space. Each knee bends to connect the hip and ankle, and the shoulders carry the rifle through the turn. [infantry-view.js](../src/infantry-view.js) projects the vertices using the same camera as the walls. It emphasizes edges between visible and hidden faces so distant runners retain a clear silhouette.
+
+The game keeps a forgiving hit box around each runner. At the instant of a hit, [breakup.js](../src/breakup.js) copies the current pose into 15 dynamic bodies in the masonry world. Each body uses a convex hull of its own mesh. A bullet adds an impulse to the nearest projected part. Fourteen ball joints briefly hold the rig together before releasing in sequence. A bomb skips the joints and spreads the pieces immediately. Detached parts collide with masonry and ground, pass through one another and disappear after about three seconds.
+
 ## Frame and input
 
 [main.js](../src/main.js) accumulates elapsed time and advances the simulation in 1/120-second steps. It caps the incoming frame interval at 100 ms. Events drive [sound](../src/sound.js), tracers, sparks and [vector lettering](../src/lettering.js). The [sky and grid](../src/landscape.js) only need repainting on initialization or resize. The animated canvas has a 1.25-million-pixel budget in touch mode.

@@ -1,4 +1,6 @@
 import test, { afterEach } from 'node:test'
+import { pose } from '../src/infantry.js'
+import { rotate, scaleAt, EYE, CENTER } from '../src/space.js'
 import { initPhysics, covered } from '../src/masonry.js'
 import assert from 'node:assert/strict'
 import { newGame, STEP, DAMAGE, SHELLS, step, shoot, pick, soldierHeight } from '../src/game.js'
@@ -342,7 +344,31 @@ test('full supplies stay available after landing, respect limits and expire', ()
   assert.equal(g.drops.length, 0)
 })
 
-test('a kill scatters spinning fragments that fall, rebound, then leave the physics world', () => {
+test('the gait alternates legs in depth, turns with the route and bends into cover', () => {
+  const g = start()
+  const u = g.units[0]
+  Object.assign(u, { x: 0, y: 410, phase: Math.PI / 2, yaw: 0 })
+  const a = pose(u)
+  const foot = (parts) => parts.find((p) => p.mesh.name === 'boot').center
+  const head = (parts) => parts.find((p) => p.mesh.name === 'helmet').center
+  u.phase += Math.PI
+  const b = pose(u)
+  assert.ok(foot(a).z < foot(b).z)
+  u.yaw = Math.PI / 2
+  const c = pose(u)
+  assert.ok(foot(c).x > foot(b).x)
+  u.hold = 1
+  const d = pose(u)
+  assert.ok(head(d).y < head(c).y * 0.8)
+  for (const { mesh, center, rotation, size, length } of d) {
+    for (const [x, y, z] of mesh.vertices) {
+      const v = rotate(rotation, x * size, y * length * size, z * size)
+      assert.ok(center.y + v.y >= -0.001, mesh.name + ' intersects the floor')
+    }
+  }
+})
+
+test('a shot transfers the animated pose to a jointed rig that recoils, splits, bounces and expires', () => {
   const g = start()
   const u = g.units[0]
   g.units = [u]
@@ -350,17 +376,26 @@ test('a kill scatters spinning fragments that fall, rebound, then leave the phys
   u.x = 0
   u.y = 630
   const bodies = g.masonry.world.bodies.len()
+  const before = pose(u)
   shoot(g, 0, 603)
   const pieces = [...g.masonry.fragments]
-  assert.equal(pieces.length, 11)
-  assert.ok(pieces.some((p) => p.pointed) && pieces.some((p) => !p.pointed))
+  assert.equal(pieces.length, 15)
+  assert.equal(g.masonry.world.impulseJoints.len(), 14)
+  for (const [i, part] of pieces.entries()) {
+    assert.equal(part.mesh, before[i].mesh)
+    assert.deepEqual(part.center, before[i].center)
+    assert.deepEqual(part.rotation, before[i].rotation)
+    assert.ok(part.body.linvel().z < 0)
+  }
   assert.equal(g.masonry.world.bodies.len(), bodies + pieces.length)
   assert.equal(pick(g, 0, 603), null)
-  assert.ok(pieces.every((p) => p.body.isDynamic() && p.faces.length && p.life > 0))
+  assert.ok(pieces.every((p) => p.body.isDynamic() && p.mesh.faces.length && p.life > 0))
   const rising = pieces.find((p) => p.body.linvel().y > 6)
   const height = rising.center.y,
     vy = rising.body.linvel().y
   advance(g, 0.14)
+  assert.equal(g.masonry.world.impulseJoints.len(), 0)
+  assert.ok(pieces.every((p, i) => p.center.z < before[i].center.z))
   assert.ok(rising.center.y > height && rising.body.linvel().y < vy)
   assert.ok(Math.abs(rising.body.rotation().w) < 0.99)
   let bounced = false
@@ -379,12 +414,34 @@ test('a kill scatters spinning fragments that fall, rebound, then leave the phys
   assert.equal(g.masonry.world.bodies.len(), bodies)
 })
 
-test('a bomb scatters fragments for each soldier in the blast', () => {
+test('the shot gives the struck helmet or boot an extra impulse', () => {
+  const g = start()
+  const [a, b] = g.units
+  g.units = [a, b]
+  for (const [i, u] of g.units.entries()) {
+    Object.assign(u, { x: 100 * i, y: 630, yaw: 0, phase: 0 })
+    const target = pose(u).find((p) => p.mesh.name === (i ? 'boot' : 'helmet'))
+    const scale = scaleAt(target.center.z)
+    g.gunDelay = 0
+    shoot(g, target.center.x * scale, CENTER + (EYE - target.center.y) * scale)
+    const parts = g.masonry.fragments.slice(i * 15)
+    assert.equal(parts.length, 15)
+    const struck = parts.reduce((a, b) => (a.body.linvel().z < b.body.linvel().z ? a : b))
+    assert.equal(struck.mesh.name, target.mesh.name)
+  }
+})
+
+test('a bomb instantly separates both rigs and throws them away from the blast center', () => {
   const g = start()
   g.units = g.units.slice(0, 2)
   g.units.forEach((u, i) => Object.assign(u, { x: i * 45, y: 645 }))
   shoot(g, 20, 615, true)
   assert.equal(g.masonry.fragments.length, 30)
+  assert.equal(g.masonry.world.impulseJoints.len(), 0)
+  const vx = (parts) => parts.reduce((sum, p) => sum + p.body.linvel().x, 0) / parts.length
+  assert.ok(vx(g.masonry.fragments.slice(0, 15)) < -3)
+  assert.ok(vx(g.masonry.fragments.slice(15)) > 3)
+  assert.ok(g.masonry.fragments.some((p) => p.body.linvel().y > 13))
   assert.deepEqual(
     g.events.filter((e) => e.type === 'kill').map((e) => e.points),
     [200, 200],
